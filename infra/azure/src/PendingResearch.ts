@@ -16,6 +16,8 @@ export interface PendingResearch {
 	readonly owner: string
 	readonly repository: string
 	readonly accessToken: string
+	/** The workspace id (a folder under `workspaces/`); the read token is limited to the repos its `workspace.json` lists. */
+	readonly workspace?: string
 	/** Epoch ms; checked on read because Cosmos removes expired items lazily. */
 	readonly expiresAt: number
 }
@@ -57,9 +59,19 @@ export const makeCosmosPendingResearch = (items: CosmosItems): PendingResearchSt
 	peek: async (deliveryId, nowMs) => {
 		const found = await items.read(itemId(deliveryId), PENDING_PARTITION)
 		if (found === undefined) return undefined
-		const { deliveryId: id, repositoryId, installationId, owner, repository, accessToken, expiresAt } =
+		const { deliveryId: id, repositoryId, installationId, owner, repository, accessToken, workspace, expiresAt } =
 			found.resource as unknown as PendingResearch
-		return expiresAt > nowMs ? { deliveryId: id, repositoryId, installationId, owner, repository, accessToken, expiresAt } : undefined
+		if (expiresAt <= nowMs) return undefined
+		return {
+			deliveryId: id,
+			repositoryId,
+			installationId,
+			owner,
+			repository,
+			accessToken,
+			...(workspace === undefined ? {} : { workspace }),
+			expiresAt,
+		}
 	},
 	// An etag-guarded delete: of two racing exchanges only one wins.
 	take: async (deliveryId) => {

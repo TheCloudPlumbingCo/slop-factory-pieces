@@ -104,6 +104,7 @@ export const researchAgentSessions = (options: ResearchSessionsOptions): Layer.L
 								owner: ref.owner,
 								repository: ref.repository,
 								accessToken: Redacted.value(message.accessToken),
+								...(workspace === undefined ? {} : { workspace }),
 								expiresAt: Date.now() + PENDING_TTL_SECONDS * 1000,
 							}),
 						).pipe(

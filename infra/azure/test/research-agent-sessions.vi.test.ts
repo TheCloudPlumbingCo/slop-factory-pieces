@@ -117,6 +117,22 @@ describe('researchAgentSessions', () => {
 		}),
 	)
 
+	it.effect('saves the workspace id in the pending record, so the read token can find workspace.json', () =>
+		Effect.gen(function* () {
+			const pending = makeMemoryPendingResearch()
+			let atDispatch: unknown
+			yield* run(
+				'@slopcodebot /research --ws be x',
+				async () => {
+					atDispatch = await pending.peek('delivery:v1:abc:def', Date.now())
+				},
+				pending,
+				'tea-workspace',
+			)
+			expect(atDispatch).toMatchObject({ workspace: 'be' })
+		}),
+	)
+
 	it.effect('drops the pending record when GitHub refuses the dispatch', () =>
 		Effect.gen(function* () {
 			const { pending } = yield* run('@slopcodebot /research x', async () => {

@@ -243,6 +243,12 @@ describe('cosmos pending store', () => {
 		for (const id of cosmos.items('pending-research').keys()) expect(id).not.toMatch(/[/\\?#]/)
 	})
 
+	it('keeps the workspace through save and peek', async () => {
+		const store = makeCosmosPendingResearch(makeFakeCosmos())
+		await store.save({ ...pendingRecord, workspace: 'be', expiresAt: Date.now() + 60_000 })
+		expect((await store.peek(DELIVERY, Date.now()))?.workspace).toBe('be')
+	})
+
 	it('lets only one of two racing takes win', async () => {
 		const store = makeCosmosPendingResearch(makeFakeCosmos())
 		await store.save({ ...pendingRecord, expiresAt: Date.now() + 60_000 })
